@@ -152,3 +152,7 @@ Pushing a tag such as `v0.1.0` runs `.github/workflows/release.yml`, which
 builds installers for all three platforms and attaches them to a draft
 GitHub release. Every other push runs `.github/workflows/ci.yml`, which
 builds and tests on Windows and Linux.
+
+## License
+
+[MIT](LICENSE)
