@@ -6,33 +6,60 @@
     <title>Glance Settings</title>
   </head>
   <body class="settings">
+    <header>
+      <div class="brand">
+        <span class="mark" aria-hidden="true"></span>
+        <span class="name">Glance</span>
+        <span id="version" class="version"></span>
+      </div>
+      <span id="health" class="chip"></span>
+    </header>
+
     <form id="form">
-      <label for="provider">AI provider</label>
-      <select id="provider">
-        <option value="anthropic">Anthropic Claude</option>
-        <option value="openai">OpenAI</option>
-        <option value="gemini">Google Gemini</option>
-      </select>
+      <section>
+        <h2><span class="num">01</span> Provider</h2>
+        <div id="providers" class="segmented" role="radiogroup" aria-label="AI provider">
+          <label><input type="radio" name="provider" value="anthropic" /><span>Anthropic</span></label>
+          <label><input type="radio" name="provider" value="openai" /><span>OpenAI</span></label>
+          <label><input type="radio" name="provider" value="gemini" /><span>Gemini</span></label>
+        </div>
+      </section>
 
-      <label for="model">Model</label>
-      <select id="model"></select>
+      <section>
+        <h2><span class="num">02</span> Model</h2>
+        <select id="model" aria-label="Model"></select>
+        <p class="meta">id <code id="model-id"></code></p>
+      </section>
 
-      <label for="key">API key</label>
-      <div class="row">
-        <input id="key" type="password" spellcheck="false" autocomplete="off" />
-        <button id="test" type="button">Test</button>
-      </div>
-      <p id="key-status" class="status"></p>
+      <section>
+        <h2>
+          <span class="num">03</span> API key
+          <span id="key-state" class="chip small"></span>
+        </h2>
+        <div class="row">
+          <input id="key" type="password" spellcheck="false" autocomplete="off" aria-label="API key" />
+          <button id="test" type="button" class="ghost">Test</button>
+        </div>
+        <p id="key-status" class="meta"></p>
+      </section>
 
-      <label for="hotkey">Shortcut</label>
-      <p id="hotkey-error" class="status error" hidden></p>
-      <button id="hotkey" type="button" class="recorder"></button>
-      <p id="hotkey-hint" class="status">Click the box, then press the keys you want. Esc cancels.</p>
+      <section>
+        <h2><span class="num">04</span> Shortcut</h2>
+        <p id="hotkey-error" class="meta error" hidden></p>
+        <button id="hotkey" type="button" class="recorder" aria-label="Capture shortcut"></button>
+        <p class="meta">Click the box, then press the keys you want. Esc cancels.</p>
+      </section>
 
-      <div class="actions">
-        <span id="save-status" class="status"></span>
-        <button id="save" type="submit" class="primary">Save</button>
-      </div>
+      <footer>
+        <p class="meta">
+          Keys stay in your <span id="store-name">OS keychain</span>. Selections go only to the
+          provider you choose.
+        </p>
+        <div class="actions">
+          <span id="save-status" class="meta"></span>
+          <button id="save" type="submit" class="primary">Save</button>
+        </div>
+      </footer>
     </form>
     <script type="module" src="/src/settings.ts"></script>
   </body>

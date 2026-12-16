@@ -136,8 +136,9 @@ pub fn open_settings(app: &AppHandle) {
             Some(window) => Ok(window),
             None => WebviewWindowBuilder::new(&app, SETTINGS, WebviewUrl::App("settings.html".into()))
                 .title("Glance Settings")
-                .inner_size(480.0, 420.0)
+                .inner_size(540.0, 640.0)
                 .resizable(false)
+                .theme(Some(tauri::Theme::Dark))
                 .build(),
         };
         match window {

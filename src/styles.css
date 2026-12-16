@@ -69,31 +69,201 @@ body.overlay * {
   pointer-events: none;
 }
 
+/* ---------- Settings: a dark, instrument-panel look ---------- */
+
 body.settings {
+  --bg: #0a0c10;
+  --panel: #11151b;
+  --line: #1f2630;
+  --line-strong: #2c3644;
+  --text: #e6edf3;
+  --muted: #7d8794;
+  --accent: #4fe3c1;
+  --accent-dim: rgba(79, 227, 193, 0.14);
+  --warn: #ffb454;
+  --bad: #ff6b6b;
+  --mono: ui-monospace, "SF Mono", "Cascadia Code", Menlo, Consolas, monospace;
+
   overflow: auto;
-  background: Canvas;
-  color: CanvasText;
-  color-scheme: light dark;
-  user-select: auto;
+  color-scheme: dark;
+  color: var(--text);
+  user-select: none;
+  /* A faint grid behind everything. */
+  background:
+    linear-gradient(var(--bg), var(--bg)) padding-box,
+    var(--bg);
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
+  background-size: 24px 24px;
+  background-color: var(--bg);
+}
+
+.settings header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 18px 24px 14px;
+  border-bottom: 1px solid var(--line);
+}
+
+.settings .brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* The mark: a selection box with a lit corner. */
+.settings .mark {
+  width: 16px;
+  height: 16px;
+  border: 1.5px solid var(--accent);
+  border-radius: 3px;
+  box-shadow: 0 0 12px var(--accent-dim), inset 5px -5px 0 -3px var(--accent);
+}
+
+.settings .name {
+  font-size: 15px;
+  font-weight: 650;
+  letter-spacing: 0.2px;
+}
+
+.settings .version {
+  font: 11px var(--mono);
+  color: var(--muted);
+}
+
+.settings .chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 9px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  font: 11px var(--mono);
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+}
+
+.settings .chip::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.settings .chip.ok {
+  color: var(--accent);
+  border-color: rgba(79, 227, 193, 0.35);
+}
+
+.settings .chip.ok::before {
+  box-shadow: 0 0 8px var(--accent);
+}
+
+.settings .chip.warn {
+  color: var(--warn);
+  border-color: rgba(255, 180, 84, 0.35);
+}
+
+.settings .chip.small {
+  margin-left: auto;
+  padding: 1px 7px;
+  font-size: 10px;
 }
 
 .settings form {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  padding: 20px 24px;
+  gap: 12px;
+  padding: 16px 24px 20px;
 }
 
-.settings label {
-  margin-top: 10px;
-  font-weight: 600;
+.settings section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel);
 }
 
-.settings input,
+.settings h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font: 600 11px var(--mono);
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 1.2px;
+}
+
+.settings h2 .num {
+  color: var(--accent);
+}
+
+.settings .meta {
+  margin: 0;
+  min-height: 1.4em;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.settings .meta.error {
+  color: var(--bad);
+}
+
+.settings .meta.good {
+  color: var(--accent);
+}
+
+.settings code {
+  font: 12px var(--mono);
+  color: var(--text);
+}
+
+.settings input[type="password"],
 .settings select,
 .settings button {
   font: inherit;
-  padding: 6px 8px;
+  color: var(--text);
+  border: 1px solid var(--line-strong);
+  border-radius: 7px;
+  background: var(--bg);
+  outline: none;
+  transition: border-color 0.12s, box-shadow 0.12s, background 0.12s;
+}
+
+.settings input[type="password"],
+.settings select {
+  padding: 8px 10px;
+}
+
+.settings input[type="password"] {
+  font-family: var(--mono);
+}
+
+.settings select {
+  appearance: none;
+  padding-right: 30px;
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--muted) 50%),
+    linear-gradient(135deg, var(--muted) 50%, transparent 50%);
+  background-position: calc(100% - 16px) 50%, calc(100% - 11px) 50%;
+  background-size: 5px 5px;
+  background-repeat: no-repeat;
+}
+
+.settings input:focus-visible,
+.settings select:focus-visible,
+.settings button:focus-visible,
+.settings .segmented input:focus-visible + span {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-dim);
 }
 
 .settings .row {
@@ -106,45 +276,115 @@ body.settings {
   min-width: 0;
 }
 
-.settings button.recorder {
-  text-align: left;
-  border: 1px solid GrayText;
-  border-radius: 6px;
-  background: Field;
-  color: FieldText;
-  font-size: 15px;
-  letter-spacing: 1px;
+/* Provider: three-way switch. */
+.settings .segmented {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+
+.settings .segmented input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.settings .segmented span {
+  display: block;
+  padding: 8px 0;
+  border: 1px solid var(--line-strong);
+  border-radius: 7px;
+  background: var(--bg);
+  color: var(--muted);
+  text-align: center;
+  cursor: pointer;
+  transition: all 0.12s;
+}
+
+.settings .segmented span:hover {
+  color: var(--text);
+}
+
+.settings .segmented input:checked + span {
+  border-color: var(--accent);
+  background: var(--accent-dim);
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.settings button {
+  padding: 8px 14px;
   cursor: pointer;
 }
 
+.settings button.ghost:hover {
+  border-color: var(--muted);
+}
+
+.settings button.primary {
+  padding: 8px 22px;
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #04130f;
+  font-weight: 650;
+}
+
+.settings button.primary:hover {
+  box-shadow: 0 0 16px var(--accent-dim), 0 0 0 3px var(--accent-dim);
+}
+
+/* Shortcut recorder: keys drawn as keycaps. */
+.settings button.recorder {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 46px;
+  padding: 8px 10px;
+  text-align: left;
+  color: var(--muted);
+}
+
 .settings button.recorder.recording {
-  border-color: Highlight;
-  outline: 2px solid Highlight;
-  letter-spacing: 0;
+  border-color: var(--accent);
+  border-style: dashed;
+  box-shadow: 0 0 0 3px var(--accent-dim);
+  color: var(--accent);
 }
 
-.settings .status {
-  margin: 0;
-  min-height: 1.4em;
-  font-size: 12px;
-  opacity: 0.8;
+.settings kbd {
+  min-width: 14px;
+  padding: 4px 9px;
+  border: 1px solid var(--line-strong);
+  border-bottom-width: 3px;
+  border-radius: 6px;
+  background: #171c24;
+  color: var(--text);
+  font: 600 13px var(--mono);
+  text-align: center;
 }
 
-.settings .status.error {
-  color: #d33;
-  opacity: 1;
+.settings .plus {
+  color: var(--muted);
+  font: 12px var(--mono);
+}
+
+.settings footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 4px;
+}
+
+.settings footer > .meta {
+  flex: 1;
+  font-size: 11px;
 }
 
 .settings .actions {
   display: flex;
   align-items: center;
-  justify-content: flex-end;
   gap: 12px;
-  margin-top: 14px;
-}
-
-.settings button.primary {
-  padding: 6px 18px;
 }
 
 body.pill {
