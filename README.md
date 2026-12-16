@@ -143,7 +143,7 @@ certificate is set up and removed.
 | `src-tauri/src/settings.rs` | Saved settings and secure key storage |
 | `src-tauri/src/windows.rs`, `tray.rs`, `hotkey.rs`, `permissions.rs` | Windows, tray menu, global shortcut, macOS permission |
 | `src/`, `*.html` | The overlay, pill and settings pages |
-| `docs/superpowers/specs/` | The design document |
+| `docs/design.md` | The design document |
 | `docs/manual-test-checklist.md` | What to check by hand on each OS before a release |
 
 ### Releases
