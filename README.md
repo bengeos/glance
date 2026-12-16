@@ -69,7 +69,8 @@ Run the installer. If SmartScreen appears, click **More info** → **Run anyway*
 
 **Linux** (`.AppImage` or `.deb`)
 
-Use an X11 session. The tray icon needs a desktop with AppIndicator support,
+Built on Ubuntu 24.04, so it needs a distribution of that age or newer
+(glibc 2.39+). Use an X11 session. The tray icon needs a desktop with AppIndicator support,
 and saving your API key needs a Secret Service provider such as GNOME Keyring
 or KWallet.
 
