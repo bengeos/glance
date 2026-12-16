@@ -10,6 +10,7 @@
 # (~/Library/Keychains/glance-dev.keychain-db, password "glance-dev"). It
 # protects nothing: it only gives local builds a stable identity. To remove
 # it: security delete-keychain ~/Library/Keychains/glance-dev.keychain-db
+# (that also takes it off the keychain search list, where codesign needs it).
 set -e
 cd "$(dirname "$0")/.."
 
@@ -19,6 +20,5 @@ APP="src-tauri/target/debug/bundle/macos/Glance.app"
 pkill -x glance || true
 pnpm tauri build --debug --bundles app
 security unlock-keychain -p glance-dev "$KEYCHAIN"
-codesign --force --deep -s "Glance Dev" --keychain "$KEYCHAIN" \
-  --identifier com.gluontechnologies.glance "$APP"
+codesign --force --deep -s "Glance Dev" --identifier com.gluontechnologies.glance "$APP"
 open "$APP"
