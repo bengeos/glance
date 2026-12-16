@@ -3,13 +3,21 @@
 $ErrorActionPreference = "Stop"
 
 $repo = "bengeos/glance"
-$release = Invoke-RestMethod "https://api.github.com/repos/$repo/releases/latest"
-$asset = $release.assets | Where-Object { $_.name -like "*-setup.exe" } | Select-Object -First 1
-if (-not $asset) { throw "glance: no Windows installer found in the latest release" }
+# The latest release's tag, read from where the releases/latest page redirects.
+# The GitHub API is not used: it allows only 60 requests an hour per IP
+# address, which shared networks run out of.
+$request = [System.Net.WebRequest]::Create("https://github.com/$repo/releases/latest")
+$request.Method = "HEAD"
+$response = $request.GetResponse()
+$tag = $response.ResponseUri.Segments[-1]
+$response.Close()
+if ($tag -notlike "v*") { throw "glance: no published release found" }
 
-$installer = Join-Path $env:TEMP $asset.name
-Write-Host "Downloading $($asset.browser_download_url)"
-Invoke-WebRequest $asset.browser_download_url -OutFile $installer
+$name = "Glance_$($tag.TrimStart('v'))_x64-setup.exe"
+$url = "https://github.com/$repo/releases/download/$tag/$name"
+$installer = Join-Path $env:TEMP $name
+Write-Host "Downloading $url"
+Invoke-WebRequest $url -OutFile $installer -UseBasicParsing
 
 # /S runs the installer silently. Glance is not code-signed yet, so Windows
 # may ask you to confirm.

@@ -4,29 +4,28 @@
 set -eu
 
 REPO="bengeos/glance"
-API="https://api.github.com/repos/$REPO/releases/latest"
 
 say() { printf '%s\n' "$*"; }
 fail() { say "glance: $*" >&2; exit 1; }
 
 command -v curl >/dev/null 2>&1 || fail "curl is required"
 
-# Prints the download URL of the first release asset whose name matches $1.
-asset_url() {
-  curl -fsSL "$API" |
-    grep -o '"browser_download_url": *"[^"]*"' |
-    cut -d'"' -f4 |
-    grep -E "$1" |
-    head -n 1
-}
+# The latest release's tag, read from where the releases/latest page
+# redirects. The GitHub API is not used: it allows only 60 requests an hour
+# per IP address, which shared networks run out of.
+TAG=$(curl -fsSLI -o /dev/null -w '%{url_effective}' "https://github.com/$REPO/releases/latest" | sed 's|.*/tag/||')
+case "$TAG" in
+  v*) ;;
+  *) fail "no published release found" ;;
+esac
+BASE="https://github.com/$REPO/releases/download/$TAG/Glance_${TAG#v}"
 
 TMP=$(mktemp -d)
 trap 'rm -rf "$TMP"' EXIT
 
 case "$(uname -s)" in
   Darwin)
-    URL=$(asset_url '\.dmg$') || true
-    [ -n "${URL:-}" ] || fail "no macOS download found in the latest release"
+    URL="${BASE}_universal.dmg"
     say "Downloading $URL"
     curl -fL --progress-bar -o "$TMP/Glance.dmg" "$URL"
     MOUNT=$(hdiutil attach -nobrowse -readonly "$TMP/Glance.dmg" | tail -n 1 | cut -f3-)
@@ -46,16 +45,14 @@ case "$(uname -s)" in
       *) fail "only x86_64 Linux builds are published" ;;
     esac
     if command -v apt-get >/dev/null 2>&1; then
-      URL=$(asset_url '_amd64\.deb$') || true
-      [ -n "${URL:-}" ] || fail "no .deb found in the latest release"
+      URL="${BASE}_amd64.deb"
       say "Downloading $URL"
       curl -fL --progress-bar -o "$TMP/glance.deb" "$URL"
       say "Installing (needs sudo)"
       sudo apt-get install -y "$TMP/glance.deb"
       say "Installed. Start it from your app menu, or run: glance"
     else
-      URL=$(asset_url '\.AppImage$') || true
-      [ -n "${URL:-}" ] || fail "no AppImage found in the latest release"
+      URL="${BASE}_amd64.AppImage"
       mkdir -p "$HOME/.local/bin"
       say "Downloading $URL"
       curl -fL --progress-bar -o "$HOME/.local/bin/glance" "$URL"
