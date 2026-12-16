@@ -6,6 +6,36 @@
     <title>Glance Settings</title>
   </head>
   <body class="settings">
+    <form id="form">
+      <label for="provider">AI provider</label>
+      <select id="provider">
+        <option value="anthropic">Anthropic Claude</option>
+        <option value="openai">OpenAI</option>
+        <option value="gemini">Google Gemini</option>
+      </select>
+
+      <label for="model">Model</label>
+      <div class="row">
+        <input id="model" type="text" spellcheck="false" autocomplete="off" />
+        <button id="reset-model" type="button" class="link">Reset to default</button>
+      </div>
+
+      <label for="key">API key</label>
+      <div class="row">
+        <input id="key" type="password" spellcheck="false" autocomplete="off" />
+        <button id="test" type="button">Test</button>
+      </div>
+      <p id="key-status" class="status"></p>
+
+      <label for="hotkey">Shortcut</label>
+      <p id="hotkey-error" class="status error" hidden></p>
+      <input id="hotkey" type="text" readonly placeholder="Click, then press a shortcut" />
+
+      <div class="actions">
+        <span id="save-status" class="status"></span>
+        <button id="save" type="submit" class="primary">Save</button>
+      </div>
+    </form>
     <script type="module" src="/src/settings.ts"></script>
   </body>
 </html>

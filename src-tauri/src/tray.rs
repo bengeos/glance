@@ -16,6 +16,7 @@ pub fn build(app: &AppHandle) -> tauri::Result<()> {
         .show_menu_on_left_click(true)
         .on_menu_event(|app, event| match event.id().as_ref() {
             "capture" => crate::flow::on_hotkey(app),
+            "settings" => crate::windows::open_settings(app),
             "quit" => app.exit(0),
             _ => {}
         })

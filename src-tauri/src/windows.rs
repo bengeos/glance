@@ -1,6 +1,7 @@
 use tauri::{AppHandle, Manager, PhysicalPosition, PhysicalSize, WebviewUrl, WebviewWindowBuilder};
 
 pub const OVERLAY: &str = "overlay";
+pub const SETTINGS: &str = "settings";
 
 /// A monitor's position and size in physical pixels.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -104,4 +105,26 @@ pub fn monitor_under_cursor(app: &AppHandle) -> Option<MonitorRect> {
         height: monitor.size().height,
         scale: monitor.scale_factor(),
     })
+}
+
+/// Opens the settings window, or brings it to the front if it is already open.
+pub fn open_settings(app: &AppHandle) {
+    let app = app.clone();
+    let _ = app.clone().run_on_main_thread(move || {
+        let window = match app.get_webview_window(SETTINGS) {
+            Some(window) => Ok(window),
+            None => WebviewWindowBuilder::new(&app, SETTINGS, WebviewUrl::App("settings.html".into()))
+                .title("Glance Settings")
+                .inner_size(480.0, 420.0)
+                .resizable(false)
+                .build(),
+        };
+        match window {
+            Ok(window) => {
+                let _ = window.show();
+                let _ = window.set_focus();
+            }
+            Err(e) => log::error!("could not open settings: {e}"),
+        }
+    });
 }
