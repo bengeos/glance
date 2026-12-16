@@ -70,6 +70,7 @@ pub fn show_overlay(app: &AppHandle, monitor: &MonitorRect) -> tauri::Result<()>
         };
         let _ = window.set_position(PhysicalPosition::new(monitor.x, monitor.y));
         let _ = window.set_size(PhysicalSize::new(monitor.width, monitor.height));
+        let _ = window.set_cursor_icon(tauri::CursorIcon::Crosshair);
         #[cfg(target_os = "macos")]
         {
             use tauri_nspanel::ManagerExt;

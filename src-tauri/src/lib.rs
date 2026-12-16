@@ -33,17 +33,9 @@ pub fn run() {
     builder
         .manage(flow::FlowState::default())
         .manage(windows::PillShared::default())
-        .register_uri_scheme_protocol("glance", |ctx, _request| {
-            let preview = ctx.app_handle().state::<flow::FlowState>().preview_jpeg();
-            let response = tauri::http::Response::builder().header("Cache-Control", "no-store");
-            match preview {
-                Some(jpeg) => response.header("Content-Type", "image/jpeg").body(jpeg),
-                None => response.status(404).body(Vec::new()),
-            }
-            .expect("static response parts are valid")
-        })
         .invoke_handler(tauri::generate_handler![
-            flow::log_error,
+            flow::frame_pixels,
+            flow::js_log,
             flow::finish_selection,
             flow::cancel_capture,
             flow::pill_state,

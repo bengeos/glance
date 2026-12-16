@@ -13,6 +13,7 @@
 # (that also takes it off the keychain search list, where codesign needs it).
 set -e
 cd "$(dirname "$0")/.."
+[ -f "$HOME/.cargo/env" ] && . "$HOME/.cargo/env"
 
 KEYCHAIN="$HOME/Library/Keychains/glance-dev.keychain-db"
 APP="src-tauri/target/debug/bundle/macos/Glance.app"

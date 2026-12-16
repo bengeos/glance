@@ -24,17 +24,6 @@ pub fn capture_monitor(monitor: &MonitorRect) -> Result<Frame, String> {
     Ok(Frame { image, monitor: *monitor })
 }
 
-/// The frame as a JPEG, for the overlay to display. Selection always crops
-/// from the original pixels, never from this preview.
-pub fn frame_preview_jpeg(frame: &Frame) -> Vec<u8> {
-    let rgb = image::DynamicImage::ImageRgba8(frame.image.clone()).into_rgb8();
-    let mut out = Vec::new();
-    image::codecs::jpeg::JpegEncoder::new_with_quality(&mut out, 85)
-        .encode_image(&rgb)
-        .expect("encoding to memory cannot fail");
-    out
-}
-
 /// Crops `image` to `rect`, shrinks it so its longest edge is at most
 /// `MAX_EDGE`, and encodes it as PNG.
 pub fn crop_to_png(image: &RgbaImage, rect: &CropRect) -> Vec<u8> {
@@ -94,16 +83,5 @@ mod tests {
         let img = RgbaImage::new(300, 200);
         let out = decoded(&crop_to_png(&img, &CropRect { x: 0, y: 0, width: 300, height: 200 }));
         assert_eq!(out.dimensions(), (300, 200));
-    }
-
-    #[test]
-    fn preview_is_a_jpeg_of_the_same_size() {
-        let frame = Frame {
-            image: RgbaImage::new(64, 48),
-            monitor: MonitorRect { x: 0, y: 0, width: 64, height: 48, scale: 1.0 },
-        };
-        let jpg = frame_preview_jpeg(&frame);
-        assert_eq!(&jpg[..2], &[0xFF, 0xD8]);
-        assert_eq!(image::load_from_memory(&jpg).unwrap().to_rgba8().dimensions(), (64, 48));
     }
 }

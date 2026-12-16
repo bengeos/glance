@@ -6,10 +6,13 @@
     <title>Glance</title>
   </head>
   <body class="overlay">
-    <img id="frame" alt="" draggable="false" />
+    <canvas id="frame"></canvas>
     <div id="dim"></div>
+    <div id="guide-x" class="guide" hidden></div>
+    <div id="guide-y" class="guide" hidden></div>
     <div id="selection" hidden></div>
-    <div id="size" hidden></div>
+    <div id="size" class="tag" hidden></div>
+    <div id="hint" class="tag" hidden>Drag to select</div>
     <script type="module" src="/src/overlay.ts"></script>
   </body>
 </html>

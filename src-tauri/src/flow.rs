@@ -13,15 +13,10 @@ use crate::providers::{self, ExtractError};
 use crate::settings::{AppSettings, KeyStore, Keys, Settings};
 use crate::windows::{self, PillState};
 
-/// The frozen screenshot the user is selecting on, plus its on-screen preview.
-struct Captured {
-    frame: Frame,
-    preview_jpeg: Vec<u8>,
-}
-
 #[derive(Default)]
 pub struct FlowState {
-    captured: Mutex<Option<Captured>>,
+    /// The frozen screenshot the user is selecting on.
+    captured: Mutex<Option<Frame>>,
     nonce: AtomicU64,
     busy: Arc<AtomicBool>,
     /// The running capture's guard, parked here between hotkey and selection.
@@ -46,11 +41,6 @@ impl FlowState {
             .map(|_| CaptureGuard(self.busy.clone()))
     }
 
-    /// The current frame's preview, served to the overlay as `glance://…/frame`.
-    pub fn preview_jpeg(&self) -> Option<Vec<u8>> {
-        self.captured.lock().unwrap().as_ref().map(|c| c.preview_jpeg.clone())
-    }
-
     /// Drops the frame and frees the capture slot.
     fn abandon(&self) {
         self.captured.lock().unwrap().take();
@@ -61,6 +51,8 @@ impl FlowState {
 #[derive(Clone, Serialize)]
 struct ShowPayload {
     nonce: u64,
+    width: u32,
+    height: u32,
 }
 
 /// Starts a capture. Called by the global hotkey and the tray's Capture item.
@@ -97,33 +89,47 @@ pub fn on_hotkey(app: &AppHandle) {
                 return;
             }
         };
-        let preview_jpeg = capture::frame_preview_jpeg(&frame);
-        let monitor = frame.monitor;
-        log::info!(
-            "captured {}x{} px in {} ms",
-            frame.image.width(),
-            frame.image.height(),
-            started.elapsed().as_millis()
-        );
-        *state.captured.lock().unwrap() = Some(Captured { frame, preview_jpeg });
+        let (monitor, width, height) = (frame.monitor, frame.image.width(), frame.image.height());
+        log::info!("captured {width}x{height} px in {} ms", started.elapsed().as_millis());
+        *state.captured.lock().unwrap() = Some(frame);
         let nonce = state.nonce.fetch_add(1, Ordering::Relaxed);
-        // Tell the overlay to load the new frame, then show it straight away.
-        // Showing must not wait for the page: a hidden webview may not run
-        // its scripts until it is on screen.
-        if let Err(e) = app.emit_to(windows::OVERLAY, "overlay://show", ShowPayload { nonce }) {
-            log::error!("could not notify overlay: {e}");
-        }
+
+        // Dim the screen at once; the overlay then fetches the frozen frame
+        // (`frame_pixels`) and paints it under the dim a moment later.
         if let Err(e) = windows::show_overlay(&app, &monitor) {
             log::error!("could not show overlay: {e}");
             state.abandon();
+            return;
+        }
+        let payload = ShowPayload { nonce, width, height };
+        if let Err(e) = app.emit_to(windows::OVERLAY, "overlay://show", payload) {
+            log::error!("could not notify overlay: {e}");
         }
     });
 }
 
-/// Lets a window report a script error into the log file.
+/// The frozen frame as raw RGBA bytes, for the overlay to paint. Raw bytes
+/// skip image encoding, which took about a second for a Retina screen.
 #[tauri::command]
-pub fn log_error(window: tauri::Window, message: String) {
-    log::error!("[{}] {message}", window.label());
+pub fn frame_pixels(state: State<FlowState>) -> tauri::ipc::Response {
+    let pixels = state
+        .captured
+        .lock()
+        .unwrap()
+        .as_ref()
+        .map(|frame| frame.image.as_raw().clone())
+        .unwrap_or_default();
+    tauri::ipc::Response::new(pixels)
+}
+
+/// Lets a window write to the log file.
+#[tauri::command]
+pub fn js_log(window: tauri::Window, error: bool, message: String) {
+    if error {
+        log::error!("[{}] {message}", window.label());
+    } else {
+        log::info!("[{}] {message}", window.label());
+    }
 }
 
 #[tauri::command]
@@ -146,7 +152,7 @@ pub fn finish_selection(
     let (Some(captured), Some(guard)) = (captured, guard) else {
         return;
     };
-    let Frame { image, monitor } = captured.frame;
+    let Frame { image, monitor } = captured;
     let Some(rect) = selection_to_crop(&selection, (logical_width, logical_height), image.dimensions())
     else {
         return; // too small: treated as a cancel
