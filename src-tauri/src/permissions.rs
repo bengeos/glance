@@ -40,8 +40,8 @@ pub fn prompt(app: &AppHandle) {
     app.dialog()
         .message(
             "Glance can only read what you select if macOS allows it to see the screen. \
-             Turn on Glance under Privacy & Security \u{2192} Screen Recording, then press \
-             the hotkey again.",
+             Turn on Glance under Privacy & Security \u{2192} Screen Recording, then quit \
+             and reopen Glance (macOS only applies the change after a restart).",
         )
         .title("Glance needs Screen Recording permission")
         .buttons(MessageDialogButtons::OkCancelCustom(
