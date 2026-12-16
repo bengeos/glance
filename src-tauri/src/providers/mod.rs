@@ -1,6 +1,8 @@
 //! AI vision providers. Each one turns a PNG into text behind `extract_text`.
 
 mod anthropic;
+mod gemini;
+mod openai;
 
 use serde::{Deserialize, Serialize};
 
@@ -60,8 +62,8 @@ impl Provider {
     pub fn default_model(self) -> &'static str {
         match self {
             Provider::Anthropic => "claude-opus-5-5",
-            Provider::Openai => "",
-            Provider::Gemini => "",
+            Provider::Openai => "gpt-6.3-astra",
+            Provider::Gemini => "gemini-4-hydrogen",
         }
     }
 
@@ -103,7 +105,8 @@ impl From<reqwest::Error> for ExtractError {
 pub async fn extract_text(provider: Provider, req: Request<'_>) -> Result<String, ExtractError> {
     match provider {
         Provider::Anthropic => anthropic::extract(&req).await,
-        Provider::Openai | Provider::Gemini => Err(ExtractError::Other("not implemented".into())),
+        Provider::Openai => openai::extract(&req).await,
+        Provider::Gemini => gemini::extract(&req).await,
     }
 }
 
@@ -116,7 +119,8 @@ pub async fn test_key(
 ) -> Result<(), ExtractError> {
     match provider {
         Provider::Anthropic => anthropic::test_key(model, key, base_url).await,
-        Provider::Openai | Provider::Gemini => Err(ExtractError::Other("not implemented".into())),
+        Provider::Openai => openai::test_key(model, key, base_url).await,
+        Provider::Gemini => gemini::test_key(model, key, base_url).await,
     }
 }
 
@@ -196,6 +200,13 @@ mod tests {
         );
         assert_eq!(classify_status(529, ""), ExtractError::Unreachable);
         assert!(matches!(classify_status(400, "bad"), ExtractError::Other(_)));
+    }
+
+    #[test]
+    fn every_provider_has_a_default_model() {
+        for p in [Provider::Anthropic, Provider::Openai, Provider::Gemini] {
+            assert!(!p.default_model().is_empty(), "{p:?}");
+        }
     }
 
     #[test]
