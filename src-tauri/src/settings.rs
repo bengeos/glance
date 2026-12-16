@@ -94,9 +94,11 @@ impl KeyStore for OsKeyStore {
 }
 
 /// An in-memory key store, for tests.
+#[cfg(test)]
 #[derive(Default)]
 pub struct MemoryKeyStore(Mutex<HashMap<&'static str, String>>);
 
+#[cfg(test)]
 impl KeyStore for MemoryKeyStore {
     fn get(&self, provider: Provider) -> Result<Option<String>, String> {
         Ok(self.0.lock().unwrap().get(provider.id()).cloned())

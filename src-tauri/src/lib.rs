@@ -2,6 +2,7 @@ mod capture;
 mod flow;
 mod geometry;
 mod hotkey;
+mod permissions;
 mod providers;
 mod settings;
 mod tray;
@@ -21,6 +22,9 @@ pub fn run() {
                 .build(),
         )
         .plugin(tauri_plugin_store::Builder::new().build())
+        .plugin(tauri_plugin_clipboard_manager::init())
+        .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_global_shortcut::Builder::new().build());
     #[cfg(target_os = "macos")]
     {
@@ -28,6 +32,7 @@ pub fn run() {
     }
     builder
         .manage(flow::FlowState::default())
+        .manage(windows::PillShared::default())
         .register_uri_scheme_protocol("glance", |ctx, _request| {
             let preview = ctx.app_handle().state::<flow::FlowState>().preview_jpeg();
             let response = tauri::http::Response::builder().header("Cache-Control", "no-store");
@@ -41,6 +46,8 @@ pub fn run() {
             flow::overlay_ready,
             flow::finish_selection,
             flow::cancel_capture,
+            flow::pill_state,
+            flow::pill_clicked,
             settings::get_settings,
             settings::save_settings,
             settings::save_key,
@@ -63,6 +70,12 @@ pub fn run() {
             app.manage(settings::HotkeyStatus(std::sync::Mutex::new(hotkey_error)));
             app.manage(settings::AppSettings(std::sync::Mutex::new(saved)));
             app.manage(settings::Keys(Box::new(settings::OsKeyStore)));
+
+            // First run: nothing works without a key, so start on Settings.
+            let provider = app.state::<settings::AppSettings>().0.lock().unwrap().provider;
+            if !matches!(app.state::<settings::Keys>().0.get(provider), Ok(Some(_))) {
+                windows::open_settings(handle);
+            }
             Ok(())
         })
         .build(tauri::generate_context!())

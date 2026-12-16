@@ -111,3 +111,65 @@ body.settings {
 .settings button.primary {
   padding: 6px 18px;
 }
+
+body.pill {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+}
+
+#pill {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  box-sizing: border-box;
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: rgba(28, 28, 30, 0.92);
+  color: #fff;
+  white-space: nowrap;
+  cursor: default;
+}
+
+#pill.clickable {
+  cursor: pointer;
+}
+
+#pill #text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#pill #icon {
+  width: 14px;
+  height: 14px;
+  flex: none;
+  text-align: center;
+  line-height: 14px;
+}
+
+#pill.working #icon {
+  box-sizing: border-box;
+  border: 2px solid rgba(255, 255, 255, 0.3);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+#pill.done #icon::before {
+  content: "✓";
+  color: #5fd38d;
+}
+
+#pill.error #icon::before {
+  content: "!";
+  color: #ff6b6b;
+  font-weight: 700;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}

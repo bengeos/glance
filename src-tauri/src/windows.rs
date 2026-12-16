@@ -1,7 +1,18 @@
-use tauri::{AppHandle, Manager, PhysicalPosition, PhysicalSize, WebviewUrl, WebviewWindowBuilder};
+use std::sync::Mutex;
+
+use serde::Serialize;
+use tauri::{
+    AppHandle, Emitter, Manager, PhysicalPosition, PhysicalSize, WebviewUrl, WebviewWindowBuilder,
+};
+
+use crate::providers::{ExtractError, Provider};
 
 pub const OVERLAY: &str = "overlay";
 pub const SETTINGS: &str = "settings";
+pub const PILL: &str = "pill";
+
+const PILL_SIZE: (f64, f64) = (260.0, 44.0);
+const PILL_GAP: f64 = 12.0;
 
 /// A monitor's position and size in physical pixels.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -127,4 +138,128 @@ pub fn open_settings(app: &AppHandle) {
             Err(e) => log::error!("could not open settings: {e}"),
         }
     });
+}
+
+/// What the status pill shows.
+#[derive(Clone, Serialize, Default)]
+pub struct PillState {
+    /// "working", "done" or "error".
+    pub kind: &'static str,
+    pub text: String,
+    /// What clicking the pill does, if anything.
+    pub action: Option<&'static str>,
+}
+
+impl PillState {
+    pub fn working() -> Self {
+        PillState { kind: "working", text: "Reading…".into(), action: None }
+    }
+
+    pub fn done() -> Self {
+        PillState { kind: "done", text: "Copied to clipboard".into(), action: None }
+    }
+
+    pub fn error(error: &ExtractError, provider: Provider) -> Self {
+        PillState {
+            kind: "error",
+            text: error.pill_message(provider),
+            action: matches!(error, ExtractError::NoKey).then_some("open_settings"),
+        }
+    }
+}
+
+/// The pill's current state, and a counter that changes every time it is shown.
+#[derive(Default)]
+pub struct PillShared(Mutex<(PillState, u64)>);
+
+pub fn current_pill(app: &AppHandle) -> PillState {
+    app.state::<PillShared>().0.lock().unwrap().0.clone()
+}
+
+/// Shows the pill just below-right of `at` (physical pixels), kept on `monitor`.
+/// Returns a token for `hide_pill_if_current`.
+pub fn show_pill(app: &AppHandle, at: (i32, i32), monitor: &MonitorRect, state: PillState) -> u64 {
+    let token = {
+        let shared = app.state::<PillShared>();
+        let mut shared = shared.0.lock().unwrap();
+        shared.0 = state.clone();
+        shared.1 += 1;
+        shared.1
+    };
+
+    let width = (PILL_SIZE.0 * monitor.scale) as i32;
+    let height = (PILL_SIZE.1 * monitor.scale) as i32;
+    let gap = (PILL_GAP * monitor.scale) as i32;
+    let max_x = monitor.x + monitor.width as i32 - width - gap;
+    let max_y = monitor.y + monitor.height as i32 - height - gap;
+    let x = (at.0 + gap).clamp(monitor.x, max_x.max(monitor.x));
+    let y = (at.1 + gap).clamp(monitor.y, max_y.max(monitor.y));
+
+    let app = app.clone();
+    let _ = app.clone().run_on_main_thread(move || {
+        let window = match app.get_webview_window(PILL) {
+            Some(window) => window,
+            None => {
+                let built = WebviewWindowBuilder::new(&app, PILL, WebviewUrl::App("pill.html".into()))
+                    .inner_size(PILL_SIZE.0, PILL_SIZE.1)
+                    .decorations(false)
+                    .transparent(true)
+                    .shadow(false)
+                    .always_on_top(true)
+                    .skip_taskbar(true)
+                    .resizable(false)
+                    .focused(false)
+                    .focusable(false)
+                    .visible(false)
+                    .build();
+                match built {
+                    Ok(window) => {
+                        #[cfg(target_os = "macos")]
+                        make_fullscreen_panel(&window);
+                        window
+                    }
+                    Err(e) => {
+                        log::error!("could not create pill: {e}");
+                        return;
+                    }
+                }
+            }
+        };
+        let _ = window.set_position(PhysicalPosition::new(x, y));
+        let _ = app.emit_to(PILL, "pill://state", state);
+        #[cfg(target_os = "macos")]
+        {
+            use tauri_nspanel::ManagerExt;
+            if let Ok(panel) = app.get_webview_panel(PILL) {
+                panel.order_front_regardless(); // visible without taking keyboard focus
+            }
+        }
+        #[cfg(not(target_os = "macos"))]
+        let _ = window.show();
+    });
+    token
+}
+
+pub fn hide_pill(app: &AppHandle) {
+    let app = app.clone();
+    let _ = app.clone().run_on_main_thread(move || {
+        #[cfg(target_os = "macos")]
+        {
+            use tauri_nspanel::ManagerExt;
+            if let Ok(panel) = app.get_webview_panel(PILL) {
+                panel.order_out(None);
+            }
+        }
+        #[cfg(not(target_os = "macos"))]
+        if let Some(window) = app.get_webview_window(PILL) {
+            let _ = window.hide();
+        }
+    });
+}
+
+/// Hides the pill unless it has been shown again since `token` was issued.
+pub fn hide_pill_if_current(app: &AppHandle, token: u64) {
+    if app.state::<PillShared>().0.lock().unwrap().1 == token {
+        hide_pill(app);
+    }
 }
