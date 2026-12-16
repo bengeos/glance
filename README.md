@@ -39,7 +39,22 @@ open the app (see Install).
 
 ## Install
 
-Download the installer for your OS from the Releases page.
+**From a terminal**
+
+macOS and Linux:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/bengeos/glance/main/install.sh | sh
+```
+
+Windows (PowerShell):
+
+```powershell
+irm https://raw.githubusercontent.com/bengeos/glance/main/install.ps1 | iex
+```
+
+**Or download an installer** for your OS from the
+[Releases page](https://github.com/bengeos/glance/releases/latest).
 
 **macOS** (`.dmg`)
 
