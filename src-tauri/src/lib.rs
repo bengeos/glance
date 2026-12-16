@@ -1,3 +1,4 @@
+mod capture;
 mod flow;
 mod geometry;
 mod hotkey;
