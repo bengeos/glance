@@ -54,10 +54,14 @@ pub fn create_overlay(app: &AppHandle) -> tauri::Result<()> {
         .resizable(false)
         .visible(false)
         .build()?;
+    // Start at full-screen size: a window resized for the first time while
+    // hidden can appear at its old size.
+    if let Ok(Some(monitor)) = app.primary_monitor() {
+        let _ = window.set_position(*monitor.position());
+        let _ = window.set_size(*monitor.size());
+    }
     #[cfg(target_os = "macos")]
     make_fullscreen_panel(&window);
-    #[cfg(not(target_os = "macos"))]
-    let _ = window;
     Ok(())
 }
 
@@ -68,8 +72,11 @@ pub fn show_overlay(app: &AppHandle, monitor: &MonitorRect) -> tauri::Result<()>
         let Some(window) = app.get_webview_window(OVERLAY) else {
             return;
         };
-        let _ = window.set_position(PhysicalPosition::new(monitor.x, monitor.y));
-        let _ = window.set_size(PhysicalSize::new(monitor.width, monitor.height));
+        let cover_monitor = || {
+            let _ = window.set_position(PhysicalPosition::new(monitor.x, monitor.y));
+            let _ = window.set_size(PhysicalSize::new(monitor.width, monitor.height));
+        };
+        cover_monitor();
         let _ = window.set_cursor_icon(tauri::CursorIcon::Crosshair);
         #[cfg(target_os = "macos")]
         {
@@ -83,6 +90,8 @@ pub fn show_overlay(app: &AppHandle, monitor: &MonitorRect) -> tauri::Result<()>
             let _ = window.show();
             let _ = window.set_focus();
         }
+        // Again once visible: the first resize of a hidden window may not stick.
+        cover_monitor();
     })
 }
 

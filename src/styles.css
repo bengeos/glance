@@ -30,20 +30,21 @@ body.overlay * {
    even when the system cursor does not change. */
 .overlay .guide {
   position: absolute;
-  background: rgba(255, 255, 255, 0.7);
+  background: rgba(255, 255, 255, 0.35);
   pointer-events: none;
 }
 
+/* Half a CSS pixel is one device pixel on a Retina screen: a hairline. */
 .overlay #guide-x {
   top: 0;
-  width: 1px;
+  width: 0.5px;
   height: 100%;
 }
 
 .overlay #guide-y {
   left: 0;
   width: 100%;
-  height: 1px;
+  height: 0.5px;
 }
 
 /* The selection shows the frame undimmed; its huge shadow dims everything else. */
