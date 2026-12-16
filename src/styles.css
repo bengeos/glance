@@ -30,7 +30,9 @@ body.overlay * {
    even when the system cursor does not change. */
 .overlay .guide {
   position: absolute;
-  background: rgba(255, 255, 255, 0.35);
+  /* Already one device pixel wide, the thinnest a screen can draw; a faint
+     colour is what makes the lines read as thinner still. */
+  background: rgba(255, 255, 255, 0.18);
   pointer-events: none;
 }
 
