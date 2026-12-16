@@ -51,6 +51,8 @@ pub fn run() {
             settings::get_settings,
             settings::save_settings,
             settings::save_key,
+            settings::pause_hotkey,
+            settings::resume_hotkey,
             settings::test_key
         ])
         .setup(|app| {

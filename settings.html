@@ -15,10 +15,7 @@
       </select>
 
       <label for="model">Model</label>
-      <div class="row">
-        <input id="model" type="text" spellcheck="false" autocomplete="off" />
-        <button id="reset-model" type="button" class="link">Reset to default</button>
-      </div>
+      <select id="model"></select>
 
       <label for="key">API key</label>
       <div class="row">
@@ -29,7 +26,8 @@
 
       <label for="hotkey">Shortcut</label>
       <p id="hotkey-error" class="status error" hidden></p>
-      <input id="hotkey" type="text" readonly placeholder="Click, then press a shortcut" />
+      <button id="hotkey" type="button" class="recorder"></button>
+      <p id="hotkey-hint" class="status">Click the box, then press the keys you want. Esc cancels.</p>
 
       <div class="actions">
         <span id="save-status" class="status"></span>

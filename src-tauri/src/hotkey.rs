@@ -13,3 +13,10 @@ pub fn register(app: &AppHandle, accelerator: &str) -> Result<(), String> {
         })
         .map_err(|e| e.to_string())
 }
+
+/// Removes the capture hotkey without registering another.
+pub fn unregister(app: &AppHandle) {
+    if let Err(e) = app.global_shortcut().unregister_all() {
+        log::warn!("could not unregister hotkey: {e}");
+    }
+}

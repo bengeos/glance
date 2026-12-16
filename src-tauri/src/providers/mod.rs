@@ -14,6 +14,13 @@ pub enum Provider {
     Gemini,
 }
 
+/// One entry in a provider's model dropdown.
+#[derive(Clone, Copy, Debug, Serialize)]
+pub struct ModelOption {
+    pub id: &'static str,
+    pub label: &'static str,
+}
+
 #[derive(thiserror::Error, Debug, PartialEq)]
 pub enum ExtractError {
     #[error("no api key")]
@@ -59,12 +66,36 @@ impl Provider {
         }
     }
 
-    pub fn default_model(self) -> &'static str {
+    /// The models offered in Settings, the default first. All accept images.
+    /// OpenAI and Gemini lists are from their model pages, read 2026-12-16.
+    pub fn models(self) -> &'static [ModelOption] {
         match self {
-            Provider::Anthropic => "claude-opus-5-5",
-            Provider::Openai => "gpt-6.3-astra",
-            Provider::Gemini => "gemini-4-hydrogen",
+            Provider::Anthropic => &[
+                ModelOption { id: "claude-opus-5-5", label: "Claude Opus 5.5 (recommended)" },
+                ModelOption { id: "claude-sonnet-5-5", label: "Claude Sonnet 5.5 (faster, cheaper)" },
+                ModelOption { id: "claude-haiku-5-5", label: "Claude Haiku 5.5 (fastest, cheapest)" },
+                ModelOption { id: "claude-fable-5-2", label: "Claude Fable 5.2 (most capable)" },
+            ],
+            Provider::Openai => &[
+                ModelOption { id: "gpt-6.3-astra", label: "GPT-6.3 Astra (recommended)" },
+                ModelOption { id: "gpt-6.2-sol", label: "GPT-6.2 Sol (balanced)" },
+                ModelOption { id: "gpt-6.1-terra", label: "GPT-6.1 Terra (fast)" },
+                ModelOption { id: "gpt-6-luna", label: "GPT-6 Luna (cheapest)" },
+            ],
+            Provider::Gemini => &[
+                ModelOption { id: "gemini-4-hydrogen", label: "Gemini 4 Hydrogen (recommended, fast)" },
+                ModelOption { id: "gemini-4-neon", label: "Gemini 4 Neon (more capable)" },
+                ModelOption { id: "gemini-4-carbon", label: "Gemini 4 Carbon (most capable)" },
+            ],
         }
+    }
+
+    pub fn default_model(self) -> &'static str {
+        self.models()[0].id
+    }
+
+    pub fn has_model(self, id: &str) -> bool {
+        self.models().iter().any(|m| m.id == id)
     }
 
     pub fn base_url(self) -> &'static str {
@@ -207,6 +238,21 @@ mod tests {
         for p in [Provider::Anthropic, Provider::Openai, Provider::Gemini] {
             assert!(!p.default_model().is_empty(), "{p:?}");
         }
+    }
+
+    #[test]
+    fn default_model_is_first_in_each_list() {
+        for p in [Provider::Anthropic, Provider::Openai, Provider::Gemini] {
+            assert_eq!(p.models()[0].id, p.default_model(), "{p:?}");
+            assert!(p.models().iter().all(|m| !m.label.is_empty()));
+        }
+    }
+
+    #[test]
+    fn has_model_knows_listed_models_only() {
+        assert!(Provider::Anthropic.has_model("claude-haiku-5-5"));
+        assert!(!Provider::Anthropic.has_model("gpt-6.3-astra"));
+        assert!(!Provider::Anthropic.has_model(""));
     }
 
     #[test]

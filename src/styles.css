@@ -81,11 +81,21 @@ body.settings {
   min-width: 0;
 }
 
-.settings button.link {
-  border: none;
-  background: none;
-  color: LinkText;
+.settings button.recorder {
+  text-align: left;
+  border: 1px solid GrayText;
+  border-radius: 6px;
+  background: Field;
+  color: FieldText;
+  font-size: 15px;
+  letter-spacing: 1px;
   cursor: pointer;
+}
+
+.settings button.recorder.recording {
+  border-color: Highlight;
+  outline: 2px solid Highlight;
+  letter-spacing: 0;
 }
 
 .settings .status {

@@ -6,7 +6,7 @@ use tauri::{AppHandle, State};
 use tauri_plugin_store::StoreExt;
 
 use crate::hotkey;
-use crate::providers::{self, ExtractError, Provider};
+use crate::providers::{self, ExtractError, ModelOption, Provider};
 
 const STORE_FILE: &str = "settings.json";
 const STORE_KEY: &str = "settings";
@@ -17,7 +17,7 @@ const PROVIDERS: [Provider; 3] = [Provider::Anthropic, Provider::Openai, Provide
 #[derive(Clone, Serialize, Deserialize, PartialEq, Debug)]
 pub struct Settings {
     pub provider: Provider,
-    /// Provider id → model name. A missing or blank entry means the default.
+    /// Provider id → chosen model. A missing or unknown entry means the default.
     pub models: HashMap<String, String>,
     pub hotkey: String,
 }
@@ -40,8 +40,8 @@ impl Default for Settings {
 
 impl Settings {
     pub fn model_for(&self, provider: Provider) -> String {
-        match self.models.get(provider.id()).map(|m| m.trim()) {
-            Some(model) if !model.is_empty() => model.to_string(),
+        match self.models.get(provider.id()) {
+            Some(model) if provider.has_model(model) => model.clone(),
             _ => provider.default_model().to_string(),
         }
     }
@@ -128,7 +128,7 @@ pub struct HotkeyStatus(pub Mutex<Option<String>>);
 pub struct SettingsView {
     provider: Provider,
     models: HashMap<&'static str, String>,
-    default_models: HashMap<&'static str, &'static str>,
+    available_models: HashMap<&'static str, &'static [ModelOption]>,
     hotkey: String,
     has_key: HashMap<&'static str, bool>,
     hotkey_error: Option<String>,
@@ -144,7 +144,7 @@ pub fn get_settings(
     SettingsView {
         provider: settings.provider,
         models: PROVIDERS.iter().map(|p| (p.id(), settings.model_for(*p))).collect(),
-        default_models: PROVIDERS.iter().map(|p| (p.id(), p.default_model())).collect(),
+        available_models: PROVIDERS.iter().map(|p| (p.id(), p.models())).collect(),
         hotkey: settings.hotkey.clone(),
         has_key: PROVIDERS
             .iter()
@@ -166,7 +166,10 @@ pub fn save_settings(
     let mut current = settings.0.lock().unwrap();
     let mut updated = current.clone();
     updated.provider = provider;
-    updated.models.insert(provider.id().to_string(), model.trim().to_string());
+    if !provider.has_model(&model) {
+        return Err("Unknown model".to_string());
+    }
+    updated.models.insert(provider.id().to_string(), model);
 
     let mut result = Ok(());
     if hotkey != current.hotkey {
@@ -187,6 +190,24 @@ pub fn save_settings(
     save(&app, &updated)?;
     *current = updated;
     result
+}
+
+/// Turns the capture shortcut off while the user records a new one, so that
+/// pressing the current combination records it instead of starting a capture.
+#[tauri::command]
+pub fn pause_hotkey(app: AppHandle) {
+    hotkey::unregister(&app);
+}
+
+/// Turns the saved capture shortcut back on after recording.
+#[tauri::command]
+pub fn resume_hotkey(
+    app: AppHandle,
+    settings: State<AppSettings>,
+    hotkey_status: State<HotkeyStatus>,
+) {
+    let saved = settings.0.lock().unwrap().hotkey.clone();
+    *hotkey_status.0.lock().unwrap() = hotkey::register(&app, &saved).err();
 }
 
 #[tauri::command]
@@ -210,7 +231,7 @@ pub async fn test_key(
             .get(provider)?
             .ok_or_else(|| ExtractError::NoKey.pill_message(provider))?,
     };
-    let model = if model.trim().is_empty() { provider.default_model() } else { model.trim() };
+    let model = if provider.has_model(&model) { model.as_str() } else { provider.default_model() };
     providers::test_key(provider, model, &key, provider.base_url())
         .await
         .map_err(|e| {
@@ -240,6 +261,13 @@ mod tests {
         s.models.insert("openai".into(), "  ".into());
         assert_eq!(s.model_for(Provider::Anthropic), "claude-haiku-5-5");
         assert_eq!(s.model_for(Provider::Openai), Provider::Openai.default_model());
+    }
+
+    #[test]
+    fn unknown_saved_model_falls_back_to_default() {
+        let mut s = Settings::default();
+        s.models.insert("anthropic".into(), "some-retired-model".into());
+        assert_eq!(s.model_for(Provider::Anthropic), "claude-opus-5-5");
     }
 
     #[test]
