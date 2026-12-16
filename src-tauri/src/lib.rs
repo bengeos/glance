@@ -43,7 +43,7 @@ pub fn run() {
             .expect("static response parts are valid")
         })
         .invoke_handler(tauri::generate_handler![
-            flow::overlay_ready,
+            flow::log_error,
             flow::finish_selection,
             flow::cancel_capture,
             flow::pill_state,

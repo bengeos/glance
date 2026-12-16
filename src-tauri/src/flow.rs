@@ -84,6 +84,7 @@ pub fn on_hotkey(app: &AppHandle) {
     let app = app.clone();
     // Capturing blocks for a moment; keep it off the main thread.
     std::thread::spawn(move || {
+        let started = std::time::Instant::now();
         let state = app.state::<FlowState>();
         let frame = windows::monitor_under_cursor(&app)
             .ok_or_else(|| "no monitor found".to_string())
@@ -97,26 +98,32 @@ pub fn on_hotkey(app: &AppHandle) {
             }
         };
         let preview_jpeg = capture::frame_preview_jpeg(&frame);
+        let monitor = frame.monitor;
+        log::info!(
+            "captured {}x{} px in {} ms",
+            frame.image.width(),
+            frame.image.height(),
+            started.elapsed().as_millis()
+        );
         *state.captured.lock().unwrap() = Some(Captured { frame, preview_jpeg });
         let nonce = state.nonce.fetch_add(1, Ordering::Relaxed);
-        // The overlay loads the frame, then calls `overlay_ready` to be shown.
+        // Tell the overlay to load the new frame, then show it straight away.
+        // Showing must not wait for the page: a hidden webview may not run
+        // its scripts until it is on screen.
         if let Err(e) = app.emit_to(windows::OVERLAY, "overlay://show", ShowPayload { nonce }) {
             log::error!("could not notify overlay: {e}");
+        }
+        if let Err(e) = windows::show_overlay(&app, &monitor) {
+            log::error!("could not show overlay: {e}");
             state.abandon();
         }
     });
 }
 
-/// The overlay has the frozen frame decoded; show it.
+/// Lets a window report a script error into the log file.
 #[tauri::command]
-pub fn overlay_ready(app: AppHandle, state: State<FlowState>) {
-    let monitor = state.captured.lock().unwrap().as_ref().map(|c| c.frame.monitor);
-    if let Some(monitor) = monitor {
-        if let Err(e) = windows::show_overlay(&app, &monitor) {
-            log::error!("could not show overlay: {e}");
-            state.abandon();
-        }
-    }
+pub fn log_error(window: tauri::Window, message: String) {
+    log::error!("[{}] {message}", window.label());
 }
 
 #[tauri::command]

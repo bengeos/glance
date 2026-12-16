@@ -48,6 +48,7 @@ function draw(x: number, y: number) {
 
 function cancel() {
   reset();
+  clearFrame();
   void invoke("cancel_capture");
 }
 
@@ -63,6 +64,7 @@ window.addEventListener("pointerup", (e) => {
   if (e.button !== 0 || !start) return;
   const selected = { x0: start.x, y0: start.y, x1: e.clientX, y1: e.clientY };
   reset();
+  clearFrame();
   void invoke("finish_selection", {
     selection: selected,
     logicalWidth: window.innerWidth,
@@ -79,9 +81,29 @@ window.addEventListener("keydown", (e) => {
   if (e.key === "Escape") cancel();
 });
 
-void listen<{ nonce: number }>("overlay://show", async (event) => {
-  reset();
-  frame.src = `${convertFileSrc("frame", "glance")}?n=${event.payload.nonce}`;
-  await frame.decode();
-  await invoke("overlay_ready");
+/** Drops the frozen frame so an old capture can never flash up next time. */
+function clearFrame() {
+  frame.hidden = true;
+  frame.removeAttribute("src");
+}
+
+frame.addEventListener("load", () => {
+  frame.hidden = false;
 });
+frame.addEventListener("error", () => {
+  if (frame.getAttribute("src")) void invoke("log_error", { message: "frame failed to load" });
+});
+window.addEventListener("error", (e) => void invoke("log_error", { message: e.message }));
+window.addEventListener("unhandledrejection", (e) =>
+  void invoke("log_error", { message: String(e.reason) }),
+);
+
+// Rust shows this window right after sending the event; the dim is visible
+// at once and the frozen frame appears as soon as it has loaded.
+void listen<{ nonce: number }>("overlay://show", (event) => {
+  reset();
+  frame.hidden = true;
+  frame.src = `${convertFileSrc("frame", "glance")}?n=${event.payload.nonce}`;
+});
+
+clearFrame();
