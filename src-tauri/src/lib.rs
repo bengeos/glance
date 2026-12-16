@@ -1,4 +1,5 @@
 mod flow;
+mod geometry;
 mod hotkey;
 mod tray;
 mod windows;
