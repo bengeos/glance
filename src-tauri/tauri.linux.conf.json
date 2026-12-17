@@ -1,0 +1,14 @@
+{
+  "productName": "bengeos-glance",
+  "mainBinaryName": "bengeos-glance",
+  "bundle": {
+    "linux": {
+      "deb": {
+        "desktopTemplate": "linux/glance.desktop"
+      },
+      "rpm": {
+        "desktopTemplate": "linux/glance.desktop"
+      }
+    }
+  }
+}
