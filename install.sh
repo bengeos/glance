@@ -36,6 +36,12 @@ case "$(uname -s)" in
     # Glance is not code-signed yet. Without this, macOS refuses to open an
     # app downloaded by a script.
     xattr -dr com.apple.quarantine /Applications/Glance.app 2>/dev/null || true
+    # macOS matches the Screen Recording permission to the app's signature.
+    # Give the app a complete ad-hoc signature (releases up to 0.1.1 shipped
+    # without one, so a grant never took effect), and drop any grant left by
+    # an earlier install: it would show as on but not match this build.
+    codesign --force --deep -s - /Applications/Glance.app 2>/dev/null || true
+    tccutil reset ScreenCapture com.gluontechnologies.glance >/dev/null 2>&1 || true
     say "Installed /Applications/Glance.app"
     say "Start it with: open -a Glance"
     ;;
