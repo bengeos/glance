@@ -46,19 +46,21 @@ case "$(uname -s)" in
     say "Start it with: open -a Glance"
     ;;
   Linux)
+    # The .deb and the AppImage name the same architecture differently.
     case "$(uname -m)" in
-      x86_64 | amd64) ;;
-      *) fail "only x86_64 Linux builds are published" ;;
+      x86_64 | amd64) DEB_ARCH=amd64 APPIMAGE_ARCH=amd64 ;;
+      aarch64 | arm64) DEB_ARCH=arm64 APPIMAGE_ARCH=aarch64 ;;
+      *) fail "only x86_64 and arm64 Linux builds are published" ;;
     esac
     if command -v apt-get >/dev/null 2>&1; then
-      URL="${BASE}_amd64.deb"
+      URL="${BASE}_${DEB_ARCH}.deb"
       say "Downloading $URL"
       curl -fL --progress-bar -o "$TMP/glance.deb" "$URL"
       say "Installing (needs sudo)"
       sudo apt-get install -y "$TMP/glance.deb"
       say "Installed. Start it from your app menu, or run: glance"
     else
-      URL="${BASE}_amd64.AppImage"
+      URL="${BASE}_${APPIMAGE_ARCH}.AppImage"
       mkdir -p "$HOME/.local/bin"
       say "Downloading $URL"
       curl -fL --progress-bar -o "$HOME/.local/bin/glance" "$URL"
