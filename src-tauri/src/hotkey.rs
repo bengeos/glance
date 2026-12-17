@@ -67,9 +67,11 @@ mod gnome {
                 .into_owned(),
         };
         let entry = format!("{LIST_SCHEMA}.custom-keybinding:{PATH}");
-        gsettings(&["set", &entry, "name", "Glance capture"])?;
-        gsettings(&["set", &entry, "command", &format!("'{exe}' {}", super::CAPTURE_FLAG)])?;
-        gsettings(&["set", &entry, "binding", &binding])?;
+        // GNOME splits the command like a shell, so the path is quoted.
+        let command = format!("\"{exe}\" {}", super::CAPTURE_FLAG);
+        gsettings(&["set", &entry, "name", &string_value("Glance capture")])?;
+        gsettings(&["set", &entry, "command", &string_value(&command)])?;
+        gsettings(&["set", &entry, "binding", &string_value(&binding)])?;
 
         let list = gsettings(&["get", LIST_SCHEMA, LIST_KEY])?;
         if let Some(updated) = with_path(&list, PATH) {
@@ -88,6 +90,11 @@ mod gnome {
             return Err(String::from_utf8_lossy(&out.stderr).trim().to_string());
         }
         Ok(String::from_utf8_lossy(&out.stdout).trim().to_string())
+    }
+
+    /// A string as gsettings expects a value: a quoted GVariant literal.
+    pub fn string_value(s: &str) -> String {
+        format!("'{}'", s.replace('\\', "\\\\").replace('\'', "\\'"))
     }
 
     /// "CommandOrControl+Shift+2" → "<Control><Shift>2".
@@ -138,6 +145,13 @@ mod gnome {
             assert_eq!(to_gnome_binding("Control+Space").as_deref(), Some("<Control>space"));
             assert_eq!(to_gnome_binding("F12").as_deref(), Some("F12"));
             assert_eq!(to_gnome_binding("Hyper+2"), None);
+        }
+
+        #[test]
+        fn quotes_values_for_gsettings() {
+            assert_eq!(string_value("\"/usr/bin/x\" --capture"), "'\"/usr/bin/x\" --capture'");
+            assert_eq!(string_value("it's"), "'it\\'s'");
+            assert_eq!(string_value(""), "''");
         }
 
         #[test]
