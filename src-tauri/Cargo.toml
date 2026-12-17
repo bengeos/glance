@@ -1,6 +1,6 @@
 [package]
 name = "glance"
-version = "0.1.2"
+version = "0.1.3"
 description = "Hotkey screen capture that turns any region into text with AI"
 edition = "2024"
 license = "MIT"
