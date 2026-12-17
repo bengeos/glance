@@ -14,8 +14,20 @@ pub const DEFAULT_HOTKEY: &str = "CommandOrControl+Shift+2";
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    let mut builder =
-        tauri::Builder::default()
+    let mut builder = tauri::Builder::default();
+    // Must be the first plugin. A second launch hands its arguments to the
+    // running Glance and exits; `--capture` is how the desktop's own shortcut
+    // starts a capture where apps cannot grab keys (GNOME on Wayland).
+    #[cfg(target_os = "linux")]
+    {
+        builder = builder.plugin(tauri_plugin_single_instance::init(|app, args, _cwd| {
+            if args.iter().any(|a| a == hotkey::CAPTURE_FLAG) {
+                let handle = app.clone();
+                let _ = app.run_on_main_thread(move || flow::on_hotkey(&handle));
+            }
+        }));
+    }
+    builder = builder
         .plugin(
             tauri_plugin_log::Builder::new()
                 .level(log::LevelFilter::Info)
@@ -69,6 +81,10 @@ pub fn run() {
             let provider = app.state::<settings::AppSettings>().0.lock().unwrap().provider;
             if !matches!(app.state::<settings::Keys>().0.get(provider), Ok(Some(_))) {
                 windows::open_settings(handle);
+            }
+            // Started by the capture shortcut while not running.
+            if std::env::args().any(|a| a == hotkey::CAPTURE_FLAG) {
+                flow::on_hotkey(handle);
             }
             Ok(())
         })
