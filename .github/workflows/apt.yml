@@ -1,0 +1,66 @@
+name: Apt repository
+
+# Publishes an apt repository on GitHub Pages holding the latest published
+# release's .deb files, so Debian and Ubuntu users can install Glance with
+# apt and get updates with apt upgrade. Only the latest version is kept:
+# apt installs and upgrades to the newest one.
+#
+# The repository is signed with the key in the APT_SIGNING_KEY secret (an
+# armored private key without a passphrase). Its public half is published
+# next to the repository as bengeos-glance.gpg.
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: apt
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - name: Download the latest release's .deb files
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p site/deb
+          gh release download --repo "$GITHUB_REPOSITORY" --pattern 'bengeos-glance_*.deb' --dir site/deb
+          ls site/deb
+
+      - name: Build the package index
+        working-directory: site/deb
+        run: |
+          sudo apt-get install -y apt-utils
+          apt-ftparchive packages . > Packages
+          gzip -9k Packages
+          apt-ftparchive \
+            -o APT::FTPArchive::Release::Origin=bengeos \
+            -o APT::FTPArchive::Release::Label=Glance \
+            release . > ../Release
+          mv ../Release Release
+
+      - name: Sign the index
+        env:
+          APT_SIGNING_KEY: ${{ secrets.APT_SIGNING_KEY }}
+        run: |
+          printf '%s\n' "$APT_SIGNING_KEY" | gpg --batch --import
+          gpg --batch --yes --clearsign -o site/deb/InRelease site/deb/Release
+          gpg --batch --yes --armor --detach-sign -o site/deb/Release.gpg site/deb/Release
+          gpg --export > site/bengeos-glance.gpg
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+      - id: deploy
+        uses: actions/deploy-pages@v4

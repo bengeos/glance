@@ -18,14 +18,15 @@ case "$TAG" in
   v*) ;;
   *) fail "no published release found" ;;
 esac
-BASE="https://github.com/$REPO/releases/download/$TAG/Glance_${TAG#v}"
+RELEASE="https://github.com/$REPO/releases/download/$TAG"
+VERSION=${TAG#v}
 
 TMP=$(mktemp -d)
 trap 'rm -rf "$TMP"' EXIT
 
 case "$(uname -s)" in
   Darwin)
-    URL="${BASE}_universal.dmg"
+    URL="$RELEASE/Glance_${VERSION}_universal.dmg"
     say "Downloading $URL"
     curl -fL --progress-bar -o "$TMP/Glance.dmg" "$URL"
     MOUNT=$(hdiutil attach -nobrowse -readonly "$TMP/Glance.dmg" | tail -n 1 | cut -f3-)
@@ -46,6 +47,8 @@ case "$(uname -s)" in
     say "Start it with: open -a Glance"
     ;;
   Linux)
+    # Named bengeos-glance on Linux: Debian and Ubuntu already have a package
+    # and a command called glance.
     # The .deb and the AppImage name the same architecture differently.
     case "$(uname -m)" in
       x86_64 | amd64) DEB_ARCH=amd64 APPIMAGE_ARCH=amd64 ;;
@@ -53,20 +56,20 @@ case "$(uname -s)" in
       *) fail "only x86_64 and arm64 Linux builds are published" ;;
     esac
     if command -v apt-get >/dev/null 2>&1; then
-      URL="${BASE}_${DEB_ARCH}.deb"
+      URL="$RELEASE/bengeos-glance_${VERSION}_${DEB_ARCH}.deb"
       say "Downloading $URL"
-      curl -fL --progress-bar -o "$TMP/glance.deb" "$URL"
+      curl -fL --progress-bar -o "$TMP/bengeos-glance.deb" "$URL"
       say "Installing (needs sudo)"
-      sudo apt-get install -y "$TMP/glance.deb"
-      say "Installed. Start it from your app menu, or run: glance"
+      sudo apt-get install -y "$TMP/bengeos-glance.deb"
+      say "Installed. Start it from your app menu, or run: bengeos-glance"
     else
-      URL="${BASE}_${APPIMAGE_ARCH}.AppImage"
+      URL="$RELEASE/bengeos-glance_${VERSION}_${APPIMAGE_ARCH}.AppImage"
       mkdir -p "$HOME/.local/bin"
       say "Downloading $URL"
-      curl -fL --progress-bar -o "$HOME/.local/bin/glance" "$URL"
-      chmod +x "$HOME/.local/bin/glance"
-      say "Installed $HOME/.local/bin/glance"
-      say "Make sure $HOME/.local/bin is on your PATH, then run: glance"
+      curl -fL --progress-bar -o "$HOME/.local/bin/bengeos-glance" "$URL"
+      chmod +x "$HOME/.local/bin/bengeos-glance"
+      say "Installed $HOME/.local/bin/bengeos-glance"
+      say "Make sure $HOME/.local/bin is on your PATH, then run: bengeos-glance"
     fi
     say "Glance needs an X11 session; Wayland is not supported."
     ;;

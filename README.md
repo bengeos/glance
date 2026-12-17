@@ -53,6 +53,19 @@ Windows (PowerShell):
 irm https://raw.githubusercontent.com/bengeos/glance/main/install.ps1 | iex
 ```
 
+Debian and Ubuntu, from the apt repository (updates come with `apt upgrade`):
+
+```sh
+curl -fsSL https://bengeos.github.io/glance/bengeos-glance.gpg \
+  | sudo tee /usr/share/keyrings/bengeos-glance.gpg >/dev/null
+echo "deb [signed-by=/usr/share/keyrings/bengeos-glance.gpg] https://bengeos.github.io/glance/deb ./" \
+  | sudo tee /etc/apt/sources.list.d/bengeos-glance.list
+sudo apt update && sudo apt install bengeos-glance
+```
+
+On Linux the package and command are called `bengeos-glance`, because Debian
+and Ubuntu already have an unrelated package named `glance`.
+
 **Or download an installer** for your OS from the
 [Releases page](https://github.com/bengeos/glance/releases/latest).
 
