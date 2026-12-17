@@ -1,6 +1,6 @@
 {
-  "productName": "glance-capture",
-  "mainBinaryName": "glance-capture",
+  "productName": "bengeos-glance-capture",
+  "mainBinaryName": "bengeos-glance-capture",
   "bundle": {
     "linux": {
       "deb": {
