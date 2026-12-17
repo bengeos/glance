@@ -1,0 +1,14 @@
+{
+  "productName": "glance-capture",
+  "mainBinaryName": "glance-capture",
+  "bundle": {
+    "linux": {
+      "deb": {
+        "desktopTemplate": "linux/glance.desktop"
+      },
+      "rpm": {
+        "desktopTemplate": "linux/glance.desktop"
+      }
+    }
+  }
+}
